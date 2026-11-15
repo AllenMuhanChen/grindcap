@@ -571,7 +571,7 @@ async function finishCollect() {
     for (const id of Object.keys(snap.items)) if (!isNaN(+id) && S.itemdb.items[id]?.category === 'Use') useIds.add(+id);
     store.set('useIds', [...useIds]);
     // the inventory count names a key; the icon guess fills keys it couldn't (kept for the whole session)
-    cur.qsNames = c.potions ? { ...Object.fromEntries(c.potions.filter((p) => p.name).map((p) => [p.key, p.name])), ...matchByCount(c.potions, snap.items, S.itemdb) } : {};
+    cur.qsNames = c.potions ? { ...Object.fromEntries(c.potions.filter((p) => p.name).map((p) => [p.key, p.name])), ...matchByCount(c.potions, snap.items, S.itemdb, 5, S.qsTable) } : {};
     cur.qsSigs = c.potionSigs || {}; store.set('qsSigs', cur.qsSigs);
     cur.potions = c.potions ? [{ time: snap.time / 1000, potions: c.potions.map((p) => ({ ...p, name: cur.qsNames[p.key] ?? p.name })) }] : [];
     cur.lastPot = cur.potions[0]?.potions;

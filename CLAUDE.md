@@ -197,6 +197,9 @@ web/lib/quickslot.js  quickslot.py: findPanel (coarse /4 search then refine, las
                       identify always searches the potion table's items too (an Orange Potion never seen in a snapshot wasn't in
                       useIds, so it could never be named); misses aren't cached (one miss used to stick for the page load); the
                       miss reason ("A or B?", "closest X, too different") shows in the describe line.
+                      Priced potions win (2026-11-14, Lemon read as Egg even on a fresh start): in identify a potion-table item within
+                      POTION_PREF 1.6x of a better non-potion is chosen; matchByCount(table) won't replace an icon-named potion with a
+                      non-potion of the same count.
                       stillFits (2026-11-14, Lemons re-named Eggs after a repot): a "changed" key keeps its old name when the old item's
                       icon scores within maxScore and within 1.3x of the new guess. potionSeries: a step across a pause or a repot (count
                       up by > REPOT 5) is no use and gives no rate point (raw/ema carried). liveSeries: no rate from a pair across a pause;

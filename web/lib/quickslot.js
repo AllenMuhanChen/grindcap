@@ -174,6 +174,7 @@ function potionIds(itemdb, candidates) {
 /** The item on a quick slot among `candidates` (always the potion table's items + your Use items: a potion
  * never seen in a snapshot must still be found). A name is cached per key; a miss isn't (it is tried again
  * next reading), and cache[key][2] says why it missed. */
+export const POTION_PREF = 1.6;
 function identify(patch, ignore, itemdb, key, cache, candidates) {
   const sig = resizeArea(patch, 8, 8).data;
   const hit = cache[key];
@@ -182,10 +183,17 @@ function identify(patch, ignore, itemdb, key, cache, candidates) {
     : itemdb.rank(patch, null).filter(([, i]) => itemdb.items[i]?.category === 'Use').slice(0, 20).map(([, i]) => i));
   const ranked = itemdb.rescore(patch, ignore, ids);
   let name = null, why = ranked.length ? null : 'no candidate icons';
+  const table = new Set(Object.keys(prices(itemdb.extraPrices)));
+  // Quick slots hold potions: a priced potion close to the best non-potion wins (Lemons were named Egg, 2026-11-14:
+  // Egg came in from your Use items, and a small icon slides over part of a bigger one)
+  if (ranked.length && !table.has(itemdb.items[ranked[0][1]].name)) {
+    const pot = ranked.find(([, i]) => table.has(itemdb.items[i].name));
+    if (pot && pot[0] <= itemdb.maxScore && pot[0] <= ranked[0][0] * POTION_PREF) ranked.unshift(...ranked.splice(ranked.indexOf(pot), 1));
+  }
   if (ranked.length && ranked[0][0] <= itemdb.maxScore) {
     const [s0, best] = ranked[0];
     name = itemdb.items[best].name;
-    const other = ranked.slice(1).find(([, i]) => itemdb.items[i].name !== name);
+    const other = ranked.slice(1).find(([, i]) => itemdb.items[i].name !== name && (!table.has(name) || table.has(itemdb.items[i].name)));
     if (other && s0 > 0 && other[0] / s0 < 1.1) {                      // two different items fit about equally
       why = `${name} or ${itemdb.items[other[1]].name}?`; name = null;
     }
@@ -223,7 +231,8 @@ export function trackKeys(st, out, prev = null) {
 /** Name each quick slot from the start inventory: a quick slot's number is that item's inventory total.
  * items = snapshot.items {id: {qty, name}}; only Use items count. Several with that count: the icon guess
  * decides if it is one of them; no exact count: the closest within `near` if only one is that close. */
-export function matchByCount(potions, items, itemdb = null, near = 5) {
+export function matchByCount(potions, items, itemdb = null, near = 5, table = null) {
+  table = table ? new Set(Object.keys(table)) : null;
   const isUse = (id) => !itemdb || !itemdb.ready || itemdb.items[id]?.category === 'Use';
   const pool = Object.entries(items || {}).filter(([id, it]) => !isNaN(+id) && it.name && isUse(id)).map(([, it]) => [it.qty, it.name]);
   const out = {};
@@ -235,6 +244,8 @@ export function matchByCount(potions, items, itemdb = null, near = 5) {
       const close = pool.filter(([n]) => Math.abs(n - p.count) <= near).map(([n, name]) => [Math.abs(n - p.count), name]).sort((a, b) => a[0] - b[0] || a[1].localeCompare(b[1]));
       if (close.length && (close.length === 1 || close[1][0] > close[0][0])) out[p.key] = close[0][1];
     }
+    // the icon says a priced potion, the count an item that isn't one (Lemon vs Egg): keep the icon's
+    if (table && p.key in out && p.name && table.has(p.name) && !table.has(out[p.key])) delete out[p.key];
   }
   return out;
 }
@@ -320,3 +331,4 @@ export function potionSeries(start, rows, table, tauMin = 5, keyNames = {}) {
   });
   return out;
 }
+export { identify as identifyKey };   // for tests

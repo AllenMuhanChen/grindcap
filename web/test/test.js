@@ -12,7 +12,7 @@ import { expToNext } from '../lib/gamedata.js';
 import { alignPage, partStates, activeStates, partPoints, liveNet } from '../lib/liveinv.js';
 import { cleanTag, ensureTag, editTags, renameIn, rangeIds } from '../lib/tags.js';
 import { statsTests } from './stats_test.js';
-import { readQuickslot, potionSeries, prices, describe, matchByCount, trackKeys } from '../lib/quickslot.js';
+import { readQuickslot, potionSeries, prices, describe, matchByCount, trackKeys, identifyKey } from '../lib/quickslot.js';
 
 const log = (s) => { document.getElementById('log').textContent += s + '\n'; console.log(s); };
 const expected = await (await fetch('./expected.json')).json();
@@ -133,6 +133,13 @@ for (const [f, job] of [['etc_ant_tunnel.png', 'Spearman'], ['game_frame.png', '
   const items = { 1: { name: 'Orange Potion', qty: 155 }, 2: { name: 'Lemon', qty: 248 }, 3: { name: 'Blue Potion', qty: 20 }, 4: { name: 'Orange', qty: 20 }, 5: { name: 'Snail Shell', qty: 158 } };
   eq(matchByCount([{ key: 'Del', count: 155, name: 'Orange' }, { key: 'End', count: 246, name: 'Orange Potion' }, { key: 'Ins', count: 20, name: 'Blue Potion' }, { key: 'Hm', count: 20, name: null }], items),
     { Del: 'Orange Potion', End: 'Lemon', Ins: 'Blue Potion' }, 'match_by_count');
+  // Lemon vs Egg (2026-11-14): a priced potion within POTION_PREF of a non-potion wins, in the icon guess and the count match
+  eq(matchByCount([{ key: 'End', count: 248, name: 'Lemon' }], { 7: { name: 'Egg', qty: 248 } }, null, 5, prices()), {}, 'count match keeps the icon potion');
+  const fakeDb = (sc) => ({ items: { 1: { name: 'Egg', category: 'Use' }, 2: { name: 'Lemon', category: 'Use' } }, maxScore: 9000, extraPrices: {},
+    rescore: () => Object.entries(sc).map(([i, v]) => [v, +i]).sort((a, b) => a[0] - b[0]) });
+  const pat = { w: 8, h: 8, c: 3, data: new Float32Array(192) };
+  eq(identifyKey(pat, new Uint8Array(64), fakeDb({ 1: 1000, 2: 1400 }), 'End', {}, [1, 2]), 'Lemon', 'icon guess prefers the potion');
+  eq(identifyKey(pat, new Uint8Array(64), fakeDb({ 1: 1000, 2: 3000 }), 'End', {}, [1, 2]), 'Egg', 'a clearly better non-potion still wins');
   const g = potionSeries({ time: 0 }, [[0, 100], [60, 103]].map(([t, n]) => ({ time: t, potions: [{ key: 'End', count: n, name: 'Lemon' }] })), prices()).at(-1);
   eq([g.mp, g.raw_mp], [-450, -27000], 'gains negative');
   // a potion swapped on a key mid-run: the old one's use stops, the new one's starts, no fake restock
