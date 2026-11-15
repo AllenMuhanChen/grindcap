@@ -1,7 +1,7 @@
 // Runs the JS readers on the screenshots in tests/fixtures and compares with what the Python readers
 // read (expected.json). Open /web/test/test.html from a server at the repo root, or run run.mjs.
 import { loadImage } from '../lib/img.js';
-import { readStatus, readMesosField, readCharacter } from '../lib/statusbar.js';
+import { readStatus, readMesosField, readCharacter, resolve, pctOnly } from '../lib/statusbar.js';
 import { locateInventory, detectTab, coveredSlots, readPage, LookCache, findCursor, Grid } from '../lib/inventory.js';
 import { StackDigits } from '../lib/digits.js';
 import { ItemDB } from '../lib/itemdb.js';
@@ -169,6 +169,15 @@ for (const [f, job] of [['etc_ant_tunnel.png', 'Spearman'], ['game_frame.png', '
     eq([r2[0].name, r3[0].name, n3.length, r4[0].name, n4[0].kind, n5[0].name, st.qsNames.Del],
       ['Orange Potion', 'Orange Potion', 0, null, 'unnamed', 'White Potion', 'White Potion'], 'quick slot names kept');
   }
+}
+// over 1M EXP the game shows only the percentage: EXP from the percentage and the level's EXP to next
+{
+  const eq = (a, b, what) => { if (JSON.stringify(a) !== JSON.stringify(b)) fails.push(`pct-only ${what}: got ${JSON.stringify(a)}, want ${JSON.stringify(b)}`); };
+  eq([pctOnly('[45.32%]'), pctOnly('145.32%1'), pctOnly('45.32%'), pctOnly('1234567[45.32%]')], [45.32, 45.32, 45.32, null], 'pctOnly');
+  const r = resolve('[45.32%]', 60, 59);
+  eq([r.checked, r.pct_only, r.level, r.exp], [true, true, 60, Math.round(0.4532 * 1209994)], 'resolve');
+  eq(resolve('[45.32%]', 61, 52).level, 52, 'tile level far from the prior: prior wins');
+  eq(resolve('12345[1.56%]', 33, null).pct_only, undefined, 'exp + pct still the normal way');
 }
 // map names with <...> and a numeral: punctuation ignored, a lone "|" is the numeral I
 {

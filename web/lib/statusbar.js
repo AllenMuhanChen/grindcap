@@ -251,6 +251,19 @@ export function expSplits(text) {
   return out;
 }
 
+/** The percentage when it is the only number in the text ("[45.32%]"; "[" and "]" may OCR as 1), else null. */
+export function pctOnly(text) {
+  const t = text.replace(/\s/g, '');
+  const m = /^[^\d]*(\d{1,4})\.(\d{2})%[^\d]*1?[^\d]*$/.exec(t);
+  if (!m) return null;
+  for (const d of [m[1], m[1].startsWith('1') ? m[1].slice(1) : null]) {
+    if (!d) continue;
+    const v = parseFloat(`${d}.${m[2]}`);
+    if (v <= 100) return v;
+  }
+  return null;
+}
+
 export function resolve(text, levelRead, prior = null, up = 5) {
   const splits = expSplits(text);
   if (levelRead != null) {
@@ -273,6 +286,14 @@ export function resolve(text, levelRead, prior = null, up = 5) {
     }
   }
   if (!best) {
+    // only a percentage on screen: the game drops the EXP number once it gets long (over 1M, 2026-11-15), so EXP =
+    // pct of the level's EXP to next (to 0.01%, e.g. ~121 EXP at level 60). Level from the tiles if it is near the
+    // prior one, else the prior one. Never used when other digits are there (a garbled exp+pct read stays unchecked).
+    const po = pctOnly(text), plv = [levelRead, prior].find((x) => x != null && EXP_TO_NEXT[x] && (!prior || (prior <= x && x <= prior + up)));
+    if (po != null && plv != null) {
+      return { exp: Math.round(po / 100 * EXP_TO_NEXT[plv]), pct: po, level: plv, checked: true, pct_only: true,
+               level_ocr: levelRead, level_fixed: levelRead != null && plv !== levelRead, level_options: [] };
+    }
     const lv = (!prior || levels.includes(levelRead)) ? levelRead : prior;
     return { exp: splits.length ? splits[0][0] : null, pct: splits.length ? splits[0][1] : null, level: lv,
              checked: false, level_ocr: levelRead };

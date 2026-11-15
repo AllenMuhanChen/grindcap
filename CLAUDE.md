@@ -150,6 +150,9 @@ web/lib/img.js        mat {w,h,c,data Float32Array}, RGB. cvtColor grey, INTER_A
                       coarse on a shrunken copy, refined at full size, over candidate scales), masked TM_SQDIFF.
 web/lib/ocr.js        Tesseract.js 5.1.1 (LSTM, best_int eng), from web/vendor/tesseract/ (committed), else jsDelivr.
 web/lib/statusbar.js  statusbar.py: level tiles, EXP label (searched over scales; sets ctx.gameScale), resolve, meso field.
+                      Percent only (2026-11-15: the game drops the EXP number once it's long, over 1M): pctOnly (no other digits;
+                      "["/"]" may OCR as 1) -> exp = pct/100 x EXP_TO_NEXT[level], level = tiles if within prior..prior+5 else prior;
+                      result pct_only: true, checked. Resolution 0.01% (~121 EXP at level 60). Table ends at 69. Python app not updated.
                       readCharacter (web only): class + name, the two white lines right of the LV tiles (tilesBox); grey OCR
                       at 4 sizes + soft threshold at 3; job snapped to JOBS, name = modal length + per-letter majority, then
                       snapped to a known character (ratio >= 0.8). Read at Start: session.character {name, job}, editable on
