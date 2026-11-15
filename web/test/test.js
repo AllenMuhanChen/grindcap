@@ -289,6 +289,14 @@ for (const [f, job] of [['etc_ant_tunnel.png', 'Spearman'], ['game_frame.png', '
   // repotting while paused: the quick slot count going up then is not counted as income
   const ps = potionSeries({ time: 0, pauses: [[600, 900]] }, [0, 300, 600, 1000, 1300].map((time, i) => ({ time, potions: [{ key: 'Del', name: 'Red Potion', count: [100, 90, 80, 300, 290][i] }] })), { 'Red Potion': ['hp', 50] });
   eq(ps.map((p) => p.hp), [0, 500, 1000, 1000, 1500], 'potions: repot while paused');
+  // the reading right after Resume gives no rate point (compared with the next one, not the one before the pause)
+  eq(ps.map((p) => p.raw_hp == null ? null : Math.round(p.raw_hp / 100) * 100), [null, 6000, 6000, 6000, 6000], 'potions: no rate across a pause');
+  // a repot while running (count jumps up): not use, no rate point
+  const rp2 = potionSeries({ time: 0 }, [0, 300, 600, 900].map((time, i) => ({ time, potions: [{ key: 'Del', name: 'Red Potion', count: [100, 90, 300, 290][i] }] })), { 'Red Potion': ['hp', 50] });
+  eq(rp2.map((p) => [p.hp, p.raw_hp]), [[0, null], [500, 6000], [500, 6000], [1000, 6000]], 'potions: repot while running');
+  // EXP: no rate from the pair across a pause (resume, read seconds later)
+  const ex = liveSeries([[0, 1000], [60e3, 2000], [70e3, 2100], [600e3, 2150], [660e3, 3150]].map(([t, exp]) => ({ t, level: 30, exp })), 5, [[70e3, 595e3]]);
+  eq(ex.map((p) => Math.round(p.rate)), [1000, 600, 1000], 'EXP: no rate across a pause');
   eq(partPoints([{ min: 0, value: 0 }, { min: 2, value: -100 }, { min: 4, value: -400 }]).map((p) => p.rate), [-6000], 'points need 3+ active min');
   // moving average over the last n points: gains added up / minutes added up (uneven intervals)
   const sm = partPoints([{ min: 0, value: 0 }, { min: 10, value: 1000 }, { min: 15, value: 2000 }, { min: 45, value: 2000 }], 3, 2);

@@ -115,13 +115,29 @@ export function readQuickslot(frame, tmpl, digits, itemdb = null, names = {}, ca
       if (base && sigDiff(sig, base) > SIG_CHANGE) {                   // a different item is on this key now
         changed = true;
         delete cache[key];
+        const old = name;
         name = useIcons ? identify(patch, ignore, itemdb, key, cache, candidates) : null;
+        if (old && useIcons && name !== old && stillFits(patch, ignore, itemdb, old, name)) name = old;
       } else if (name == null && useIcons) name = identify(patch, ignore, itemdb, key, cache, candidates);
     }
     const why = name == null && cache[key] ? cache[key][2] : undefined;
     out.push({ key, count: n, name, sig, changed, ...(why ? { why } : {}) });
   });
   return out;
+}
+
+/** The key's picture moved past SIG_CHANGE, but is it really another item? After a repot (2026-11-14) Lemons were
+ * re-named Eggs. The key keeps its old name when the old item's icon fits within maxScore and within 1.3x of the
+ * new guess's score (or there is no new guess): a swap to a truly different potion scores the old icon far worse. */
+function stillFits(patch, ignore, itemdb, oldName, newName) {
+  const idOf = (n) => Object.entries(itemdb.items).filter(([, it]) => it.name === n && it.category === 'Use').map(([id]) => +id);
+  const oldIds = idOf(oldName);
+  if (!oldIds.length) return false;
+  const so = Math.min(...itemdb.rescore(patch, ignore, oldIds).map((r) => r[0]));
+  if (!(so <= itemdb.maxScore)) return false;
+  if (!newName) return true;
+  const sn = Math.min(...itemdb.rescore(patch, ignore, idOf(newName)).map((r) => r[0]));
+  return !(sn < so / 1.3);
 }
 
 /** The icon's look without the key label and the number: mean colour of each cell of a 6x6 grid, over the
@@ -251,6 +267,9 @@ const r1 = (v) => (v == null ? null : Math.round(v * 10) / 10);
 /** Mesos spent on HP and MP potions over a session. start = {time (s), pauses [[s, s|null]]}; rows =
  * [{time (s), potions: [{key, count, name}]}]. Per point: t (active minutes), hp, mp (mesos used so far),
  * used {name: count}, raw_/ema_/cum_ hp|mp in mesos/hr. Same as quickslot.potion_series. */
+// A step across a pause (or a repot) gives no rate point: the reading after Resume is compared with the next one,
+// never with the one before the pause (a few seconds of active time made the rate jump; 2026-11-14).
+export const REPOT = 5;
 export function potionSeries(start, rows, table, tauMin = 5, keyNames = {}) {
   rows = rows.filter((r) => r.potions != null)
     .map((r) => ({ ...r, potions: r.potions.map((p) => ({ ...p, name: keyNames[p.key] ?? p.name })) }))
@@ -264,7 +283,7 @@ export function potionSeries(start, rows, table, tauMin = 5, keyNames = {}) {
     seen[p.key] = p;
   }
   const names = [...new Set(rows.flatMap((r) => r.potions.map((p) => p.name)).filter((n) => n in table))].sort();
-  const usedSoFar = {};
+  const usedSoFar = {}, skipStep = rows.map(() => false);
   // a pause between two readings: what changed then (potions bought, moved) isn't use, so that step is skipped
   const pausedBefore = rows.map((r, i) => i > 0 && (start.pauses || []).some(([a, b]) => a < r.time && (b ?? Infinity) > rows[i - 1].time));
   for (const n of names) {
@@ -272,7 +291,12 @@ export function potionSeries(start, rows, table, tauMin = 5, keyNames = {}) {
     const filled = rows.map((r) => { const p = r.potions.find((q) => q.name === n); last = p ? p.count : last; return last; });
     const sm = dropMisreads(filled);
     let total = 0;
-    usedSoFar[n] = sm.map((x, i) => { if (i && x != null && sm[i - 1] != null && !pausedBefore[i]) total += sm[i - 1] - x; return total; });
+    // a count that jumps up by more than REPOT is a repot (bought, not picked up): not use either, and no rate point
+    usedSoFar[n] = sm.map((x, i) => {
+      if (i && x != null && sm[i - 1] != null && x - sm[i - 1] > REPOT) skipStep[i] = true;
+      else if (i && x != null && sm[i - 1] != null && !pausedBefore[i]) total += sm[i - 1] - x;
+      return total;
+    });
   }
   const out = [];
   rows.forEach((r, i) => {
@@ -284,7 +308,7 @@ export function potionSeries(start, rows, table, tauMin = 5, keyNames = {}) {
     const prev = out.at(-1), dt = prev ? secs - prev.t * 60 : 0;
     for (const kind of ['hp', 'mp']) {
       let raw = null, ema = null, cum = null;
-      if (prev && dt > 0) {
+      if (prev && dt > 0 && !pausedBefore[i] && !skipStep[i]) {
         raw = (p[kind] - prev[kind]) / dt * 3600;
         const pe = prev[`ema_${kind}`];
         ema = pe == null ? raw : pe + (1 - Math.exp(-dt / (tauMin * 60))) * (raw - pe);

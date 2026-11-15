@@ -197,6 +197,10 @@ web/lib/quickslot.js  quickslot.py: findPanel (coarse /4 search then refine, las
                       identify always searches the potion table's items too (an Orange Potion never seen in a snapshot wasn't in
                       useIds, so it could never be named); misses aren't cached (one miss used to stick for the page load); the
                       miss reason ("A or B?", "closest X, too different") shows in the describe line.
+                      stillFits (2026-11-14, Lemons re-named Eggs after a repot): a "changed" key keeps its old name when the old item's
+                      icon scores within maxScore and within 1.3x of the new guess. potionSeries: a step across a pause or a repot (count
+                      up by > REPOT 5) is no use and gives no rate point (raw/ema carried). liveSeries: no rate from a pair across a pause;
+                      plausibleRows' hold-back uses active time (a pause made the rate before it look slow).
 web/lib/liveinv.js    Live net mesos/hr from the inventory while grinding (checkbox "Live mesos from inventory", kv trackInv).
                       app.invTick polls every 2 s while running (not paused/scanning): inventory open + view still for one poll
                       + (view changed or 15 s since the last read: a stack count barely moves the signature) -> readPage + meso

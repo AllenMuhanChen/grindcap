@@ -114,21 +114,24 @@ export function levelPct(l0, e0, l1, e1) {
 /** Live readings [{t (ms), level, exp}] -> per-reading EXP/min, a 5-minute EMA and the session average.
  * pct = level %/hr since the first reading; emaPct = the 5-min EXP/hr as % of the current level per hour. */
 export function liveSeries(rows, tauMin = 5, pauses = []) {
-  rows = plausibleRows(rows);
+  rows = plausibleRows(rows, pauses);
   const out = [];
   if (rows.length < 2) return out;
   const t0 = rows[0].t, act = (t) => activeMs(t0, t, pauses) / 60000;   // x = active minutes
-  let ema = null, total = 0;
+  let ema = null, total = 0, covered = 0;
   for (let i = 1; i < rows.length; i++) {
     const a = rows[i - 1], b = rows[i], dt = act(b.t) - act(a.t);
+    // a pause between two readings: no rate from that pair (the reading after Resume came seconds into active time,
+    // so any EXP between them made a spike; 2026-11-14). The next pair starts from the reading after the pause.
+    if ((pauses || []).some(([p0, p1]) => p0 < b.t && (p1 ?? Infinity) > a.t)) continue;
     const g = expBetween(a.level, a.exp, b.level, b.exp);
     if (g == null || dt <= 0) continue;
-    total += g;
+    total += g; covered += dt;
     const rate = g / dt;
     const k = 1 - Math.exp(-dt / tauMin);
     ema = ema == null ? rate : ema + k * (rate - ema);
     const p = levelPct(rows[0].level, rows[0].exp, b.level, b.exp), need = expToNext(b.level);
-    out.push({ min: act(b.t), rate, ema, cum: total / act(b.t), gained: total, level: b.level,
+    out.push({ min: act(b.t), rate, ema, cum: total / covered, gained: total, level: b.level,
       pct: p == null ? null : p / (act(b.t) / 60), emaPct: need ? (ema * 60 / need) * 100 : null });
   }
   return out;
@@ -138,7 +141,7 @@ export function liveSeries(rows, tauMin = 5, pauses = []) {
  * neighbours or below both (a level or EXP misread around a level-up) is dropped, then any reading
  * still below the one before it. The newest reading has no later neighbour: it is held back when it
  * would be over 4x the rate so far, until the next reading shows whether it was real. */
-export function plausibleRows(rows) {
+export function plausibleRows(rows, pauses = []) {
   const f = (r) => { const n = expToNext(r.level); return n && r.exp != null ? r.level + r.exp / n : null; };
   let xs = rows.filter((r) => f(r) != null);
   xs = xs.filter((r, i) => {
@@ -149,7 +152,7 @@ export function plausibleRows(rows) {
   const out = [];
   for (const r of xs) if (!out.length || f(r) >= f(out.at(-1))) out.push(r);
   if (out.length >= 3) {
-    const [a, b, c] = out.slice(-3), dt = (x, y) => Math.max(1, y.t - x.t);
+    const [a, b, c] = out.slice(-3), dt = (x, y) => Math.max(1, activeMs(x.t, y.t, pauses));   // active time: a pause made the rate before it look slow
     const before = (f(b) - f(out[0])) / dt(out[0], b), now = (f(c) - f(b)) / dt(b, c);
     if (before > 0 && now > 4 * before && now > 4 * (f(b) - f(a)) / dt(a, b)) out.pop();
   }
