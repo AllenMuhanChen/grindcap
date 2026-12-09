@@ -178,6 +178,13 @@ for (const [f, job] of [['etc_ant_tunnel.png', 'Spearman'], ['game_frame.png', '
   eq([r.checked, r.pct_only, r.level, r.exp], [true, true, 60, Math.round(0.4532 * 1209994)], 'resolve');
   eq(resolve('[45.32%]', 61, 52).level, 52, 'tile level far from the prior: prior wins');
   eq(resolve('12345[1.56%]', 33, null).pct_only, undefined, 'exp + pct still the normal way');
+  // level 70+ (the table ended at 69 until 2026-12-09: every reading at 70 was unchecked or taken as level 69)
+  const r70 = resolve('[12.34%]', 70, 70);
+  eq([r70.checked, r70.level, r70.exp], [true, 70, Math.round(0.1234 * 2062925)], 'pct-only at 70');
+  const e70 = Math.round(0.2537 * 2062925), n70 = resolve(`${e70.toLocaleString('en-US')}[25.37%]`, 70, 69);
+  eq([n70.checked, n70.level, n70.exp], [true, 70, e70], 'exp + pct at 70');
+  const s70 = liveSeries([[0, 70, 1000000], [600e3, 70, 2000000], [1200e3, 71, 937075]].map(([t, level, exp]) => ({ t, level, exp })));
+  eq(s70.map((p) => Math.round(p.rate)), [100000, 100000], 'live EXP/min across 70->71');
 }
 // map names with <...> and a numeral: punctuation ignored, a lone "|" is the numeral I
 {

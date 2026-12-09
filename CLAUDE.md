@@ -134,7 +134,7 @@ quickslot.py Quick slot potions. find_panel: masked grey TM_SQDIFF of data/quick
              EMA solid, session dashed; y fits the lines) under the EXP graph, and quickslot.describe of the
              last reading under the timer ("Potions: Del Orange Potion 155 · ..."). Review page: same graph
              (review_data["potions"], prices from config quickslot.prices) ("Track potions" checkbox = SnapFlow.track_potions).
-gamedata.py  EXP-to-next-level table (pre-Big-Bang values, levels 1-69).
+gamedata.py  EXP-to-next-level table (pre-Big-Bang values, levels 1-99, meowdb).
 config.py    Defaults + YAML merge. All reader boxes are [x, y, w, h] relative to capture.region.
 ```
 
@@ -152,7 +152,7 @@ web/lib/ocr.js        Tesseract.js 5.1.1 (LSTM, best_int eng), from web/vendor/t
 web/lib/statusbar.js  statusbar.py: level tiles, EXP label (searched over scales; sets ctx.gameScale), resolve, meso field.
                       Percent only (2026-11-15: the game drops the EXP number once it's long, over 1M): pctOnly (no other digits;
                       "["/"]" may OCR as 1) -> exp = pct/100 x EXP_TO_NEXT[level], level = tiles if within prior..prior+5 else prior;
-                      result pct_only: true, checked. Resolution 0.01% (~121 EXP at level 60). Table ends at 69. Python app not updated.
+                      result pct_only: true, checked. Resolution 0.01% (~121 EXP at level 60). Table 1-99 (was 1-69 until 2026-12-09: level 70+ broke every reading). Python app not updated.
                       readCharacter (web only): class + name, the two white lines right of the LV tiles (tilesBox); grey OCR
                       at 4 sizes + soft threshold at 3; job snapped to JOBS, name = modal length + per-letter majority, then
                       snapped to a known character (ratio >= 0.8). Read at Start: session.character {name, job}, editable on
