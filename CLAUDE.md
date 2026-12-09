@@ -29,7 +29,8 @@ digits.py    StackDigits: stack numbers in the game's font. Maps the screen back
              Two digits within TIE 0.06 (3 vs 8 with an icon in the holes) are decided by grey-level
              distance on the pixels where the two templates differ (>60 levels). Fixture etc_excavation.png.
 itemdb.py    ItemDB: maplestory.io item data for region MCW (= Classic World), version 1: names, icons,
-             NPC sell price (per item, lazily). identify(native BGR patch): masked TM_SQDIFF of every
+             NPC sell price (per item, lazily). data/extra_items.json = items MCW lacks (Blade of Harmony 1402011 etc.,
+             from meowdb, icons via cdn.meowdb.com), added by with_extra_items when the id is missing. identify(native BGR patch): masked TM_SQDIFF of every
              Etc/Use/Setup icon (alpha>200) slid over the slot; accept if best name beats the next name
              by min_ratio 1.25. inventory._identify_slot: catalog signature -> fast re-check against the
              item's db icon + its stored look-alike neighbours -> else full identify; one catalog id per
@@ -47,6 +48,8 @@ itemdb.py    ItemDB: maplestory.io item data for region MCW (= Classic World), v
              a purple Equip helmet had 12% scattered pixels, so plain is_covered fractions can't be used);
              PageWatcher.reject_last lets the same view without the tooltip be captured next.
              merge rows agree only on same item AND count (repeated stacks of one item otherwise collapse).
+             merge also finds an overlap ABOVE (page's last rows = first rows kept: End scan starting scrolled
+             down, then scrolling up); before 2026-12-09 those shared rows were counted twice (Python + web).
 review.py    Session review: list_sessions (end paired with latest start before it), review_data (changed
              items + their slots, covered "?" slots, status), apply_edit (slot/slot_db/reset/status/
              ignore_item (id or ids)/purge/purge_deleted/item/item_db), local http.server + data/review.html

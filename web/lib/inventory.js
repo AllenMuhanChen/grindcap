@@ -368,11 +368,20 @@ export function mergePages(pages, log = []) {
   pages.forEach((page, n) => {
     const at = merged.length ? find(merged, page) : null;
     if (at !== null) { fill(merged.slice(at, at + page.length), page); log.push(`page ${n + 1}: already seen, skipped`); return; }
-    let best = 0;
-    for (let k = Math.min(merged.length, page.length); k > 0; k--) if (rowsAgree(merged.slice(-k), page.slice(0, k))) { best = k; break; }
-    if (best) fill(merged.slice(-best), page.slice(0, best));
-    for (const row of page.slice(best)) merged.push([...row]);
-    log.push(`page ${n + 1}: ` + (best ? `overlaps ${best} rows, added ${page.length - best}` : `no overlap, added all ${page.length} rows`));
+    let down = 0, up = 0;
+    for (let k = Math.min(merged.length, page.length); k > 0; k--) if (rowsAgree(merged.slice(-k), page.slice(0, k))) { down = k; break; }
+    // scrolled UP: the page's last rows are our first ones (End scan starting where Start left it, scrolled down);
+    // until 2026-12-09 no overlap was found there and the shared rows were counted twice
+    for (let k = Math.min(merged.length, page.length); k > down; k--) if (rowsAgree(page.slice(-k), merged.slice(0, k))) { up = k; break; }
+    if (up) {
+      fill(merged.slice(0, up), page.slice(-up));
+      merged.unshift(...page.slice(0, page.length - up).map((r) => [...r]));
+      log.push(`page ${n + 1}: overlaps ${up} rows above, added ${page.length - up} at the top`);
+      return;
+    }
+    if (down) fill(merged.slice(-down), page.slice(0, down));
+    for (const row of page.slice(down)) merged.push([...row]);
+    log.push(`page ${n + 1}: ` + (down ? `overlaps ${down} rows, added ${page.length - down}` : `no overlap, added all ${page.length} rows`));
   });
   return merged;
 }

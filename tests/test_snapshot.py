@@ -136,6 +136,16 @@ def test_merge_pages_drops_overlap_and_keeps_empty_tail():
     assert [r[0][0] for r in merged] == ["i1", "i2", "i3", "i4", None, None]
 
 
+def test_merge_pages_scrolled_up_counts_shared_rows_once():
+    # End scan starts where Start left the inventory (scrolled down), then scrolls up
+    bottom = [[("i3", 5)], [("i4", 2)], [("i5", 7)]]
+    top = [[("i1", 1)], [("i2", 3)], [("i3", 5)]]
+    log = []
+    merged = merge_pages([bottom, top], log)
+    assert [r[0][0] for r in merged] == ["i1", "i2", "i3", "i4", "i5"]
+    assert "above" in log[1]
+
+
 def test_merge_pages_unscrolled_duplicate_page():
     a = [[("i1", 1)], [("i2", 3)]]
     assert merge_pages([a, a]) == a

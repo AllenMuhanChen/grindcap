@@ -1,0 +1,8 @@
+{
+ "_note": "Items maplestory.io's Classic World data (MCW v1) doesn't have yet. Names, categories and NPC prices from meowdb.com/msclassic/item-db; icons come from cdn.meowdb.com (ItemDB.fetch_icon). Added only when the downloaded list lacks the id, so a later download wins.",
+ "items": {
+  "1402011": {"name": "Blade of Harmony", "category": "Equip", "price": 14000},
+  "1402008": {"name": "Lion's Fang", "category": "Equip", "price": 16500},
+  "4000057": {"name": "Duskmander Tail", "category": "Etc", "price": 49}
+ }
+}

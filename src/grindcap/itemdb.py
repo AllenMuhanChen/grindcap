@@ -54,6 +54,24 @@ def _get(url: str, timeout: float = 60, tries: int = 3) -> bytes:
     raise RuntimeError(f"Couldn't fetch {url}: {last}")
 
 
+EXTRA_ITEMS = Path(__file__).parent / "data" / "extra_items.json"
+
+
+def with_extra_items(items: dict) -> dict:
+    """Adds data/extra_items.json entries (items maplestory.io's MCW data lacks, e.g. Blade of Harmony) whose
+    id isn't there yet; keys keep the type items already uses (int ids in ItemDB, str in items.json)."""
+    try:
+        extra = json.loads(EXTRA_ITEMS.read_text())["items"]
+    except Exception:
+        return items
+    as_int = any(isinstance(k, int) for k in items)
+    have = {str(k) for k in items}
+    for k, v in extra.items():
+        if k not in have:
+            items[int(k) if as_int else k] = dict(v)
+    return items
+
+
 class ItemDB:
     def __init__(self, folder: str | Path = "data/itemdb", region: str = "MCW", version: str = "1",
                  min_ratio: float = 1.25, max_score: float = 9000.0):
@@ -65,6 +83,7 @@ class ItemDB:
         self.items: dict[int, dict] = {}
         if self.items_path.exists():
             self.items = {int(k): v for k, v in json.loads(self.items_path.read_text()).items()}
+            with_extra_items(self.items)
         self._icons: dict[int, tuple[np.ndarray, np.ndarray]] | None = None
 
     @property
@@ -111,6 +130,7 @@ class ItemDB:
             if after > before and before:
                 progress(f"  {cat}: {after - before} items that weren't in your list before")
             progress(f"{cat}: {sum(1 for v in self.items.values() if v['category'] == cat)} items")
+        with_extra_items(self.items)
         self.items_path.write_text(json.dumps(self.items, indent=1))
         self.fill_icons(progress, delay)
         self._icons = None

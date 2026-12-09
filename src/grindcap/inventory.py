@@ -445,6 +445,9 @@ def merge_pages(pages: list[list[list[Slot]]], log: list | None = None) -> list[
     - Otherwise the largest k where the last k rows we have show the same items as the page's first k
       rows is the scroll overlap; only the rows after it are added.
     - No overlap: a new tab (or a jump), so the whole page is added.
+    - Scrolled UP (the page's last k rows are the first k we have, e.g. the End scan starts where the Start
+      scan left the inventory, scrolled down): only the rows before the overlap are added, at the top.
+      Before 2026-12-09 that case had no overlap found and the shared rows were counted twice.
     """
     merged: list[list[Slot]] = []
     for n, page in enumerate(pages, 1):
@@ -454,17 +457,26 @@ def merge_pages(pages: list[list[list[Slot]]], log: list | None = None) -> list[
             if log is not None:
                 log.append(f"page {n}: already seen, skipped")
             continue
-        best = 0
+        down = up = 0
         for k in range(min(len(merged), len(page)), 0, -1):
             if _rows_agree(merged[-k:], page[:k]):
-                best = k
+                down = k
                 break
-        if best:
-            _fill(merged[-best:], page[:best])
-        merged.extend(list(r) for r in page[best:])
+        for k in range(min(len(merged), len(page)), down, -1):
+            if _rows_agree(page[-k:], merged[:k]):
+                up = k
+                break
+        if up:
+            _fill(merged[:up], page[-up:])
+            merged[:0] = [list(r) for r in page[:len(page) - up]]
+            msg = f"overlaps {up} rows above, added {len(page) - up} at the top"
+        else:
+            if down:
+                _fill(merged[-down:], page[:down])
+            merged.extend(list(r) for r in page[down:])
+            msg = f"overlaps {down} rows, added {len(page) - down}" if down else f"no overlap, added all {len(page)} rows"
         if log is not None:
-            log.append(f"page {n}: " + (f"overlaps {best} rows, added {len(page) - best}" if best
-                                        else f"no overlap, added all {len(page)} rows"))
+            log.append(f"page {n}: {msg}")
     return merged
 
 

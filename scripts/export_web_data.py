@@ -125,7 +125,8 @@ def main() -> int:
             print(f"Couldn't refresh the item list ({e}); using the one on disk.")
             if any(not (itemdb / "icons" / f"{i}.png").exists() for i in db.items):
                 db.fill_icons()
-    items = json.loads(items_path.read_text())
+    from grindcap.itemdb import with_extra_items   # items maplestory.io lacks (Blade of Harmony ...)
+    items = with_extra_items(json.loads(items_path.read_text()))
     if "--no-prices" not in sys.argv:
         fetch_prices(items, items_path, cfg)
         fetch_unit_prices(items, items_path, cfg)
