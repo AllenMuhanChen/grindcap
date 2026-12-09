@@ -414,3 +414,36 @@ export class PageWatcher {
   }
   rejectLast() { if (this.captured.length) this.rejected.push(this.captured.pop()); }
 }
+
+/** Re-stitch a tab saved before 2026-12-09, when a page scrolled UP from what was read had no overlap found and
+ * was added whole at the bottom (its shared rows counted twice). The saved rows are the pages' added rows in
+ * order, and the saved merge log says how many each page added, so the pages can be cut apart again. Pages that
+ * overlapped downwards keep the place they had; a page added whole is checked for an overlap above (its last
+ * rows = the first rows kept), and then only its rows before that overlap are kept, at the top.
+ * Returns {rows, log, changed}, or null when the log doesn't account for every row (nothing is changed then). */
+export function restitchTab(rows, log) {
+  const parts = [];
+  let i = 0;
+  for (const line of log || []) {
+    let m;
+    if (/already seen, skipped/.test(line)) continue;
+    if ((m = line.match(/no overlap, added all (\d+) rows/))) parts.push({ full: true, rows: rows.slice(i, i += +m[1]) });
+    else if ((m = line.match(/overlaps \d+ rows, added (\d+)$/))) parts.push({ full: false, rows: rows.slice(i, i += +m[1]) });
+    else return null;                                    // a log from the fixed merge, or one we can't read
+  }
+  if (i !== rows.length || !parts.length) return null;
+  let merged = [];
+  const out = [];
+  let changed = false;
+  parts.forEach((p, n) => {
+    if (!n || !p.full) { merged.push(...p.rows); out.push(`page ${n + 1}: kept ${p.rows.length} rows`); return; }
+    let up = 0;
+    for (let k = Math.min(merged.length, p.rows.length); k > 0; k--) if (rowsAgree(p.rows.slice(-k), merged.slice(0, k))) { up = k; break; }
+    if (!up) { merged.push(...p.rows); out.push(`page ${n + 1}: kept ${p.rows.length} rows`); return; }
+    fill(merged.slice(0, up), p.rows.slice(-up));
+    merged = [...p.rows.slice(0, p.rows.length - up), ...merged];
+    out.push(`page ${n + 1}: overlaps ${up} rows above, added ${p.rows.length - up} at the top (re-stitched)`);
+    changed = true;
+  });
+  return { rows: merged, log: out, changed };
+}

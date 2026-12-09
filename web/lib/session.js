@@ -1,7 +1,7 @@
 // Snapshots and live EXP: building a snapshot from captured pages, comparing two, and EXP/min from
 // live readings. Follows src/grindcap/snapshot.py (build_snapshot, exp_gained, compare, live_series).
 import { expToNext } from './gamedata.js';
-import { mergePages, totals } from './inventory.js';
+import { mergePages, restitchTab, totals } from './inventory.js';
 import { withStatFixes } from './stats.js';
 
 export const COUNTED_TABS = ['Equip', 'Use', 'Setup', 'Etc'];
@@ -38,6 +38,23 @@ export function buildSnapshot(time, status, pages, mesosReads, extra = {}, pick 
     tabs: Object.fromEntries(Object.entries(tabs).map(([t, rows]) => [t, rows.map((r) => r.map((s) => ({ ...s })))])),
     items: totals(tabs), merge_log: mergeLog, ...extra,
   };
+}
+
+/** A snapshot saved before the 2026-12-09 page-stitching fix, stitched again (inventory.restitchTab). Returns the
+ * number of rows that were counted twice and are now dropped; 0 = unchanged. Marks the snapshot so it runs once. */
+export function restitchSnapshot(snap) {
+  if (!snap || !snap.tabs || snap.restitched) return 0;
+  let dropped = 0;
+  for (const [t, rows] of Object.entries(snap.tabs)) {
+    const r = restitchTab(rows, snap.merge_log?.[t]);
+    if (!r || !r.changed) continue;
+    dropped += rows.length - r.rows.length;
+    snap.tabs[t] = r.rows;
+    snap.merge_log[t] = r.log;
+  }
+  snap.restitched = true;
+  if (dropped) snap.items = totals(snap.tabs);
+  return dropped;
 }
 
 /** A snapshot with your corrections applied. fixes = {looks: {lookKey: itemId}, qty: {"<kind>|<ref>": n},

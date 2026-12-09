@@ -9,7 +9,7 @@ import { StackDigits } from './lib/digits.js';
 import { ItemDB } from './lib/itemdb.js';
 import { locateInventory, coveredSlots, findCursor, detectTab, pageTab, readPage, PageWatcher, LookCache, UNKNOWN } from './lib/inventory.js';
 import { Capture, ticker } from './lib/capture.js';
-import { buildSnapshot, compare, withFixes, liveSeries, isPaused, activeMs, COUNTED_TABS, SKIP_TABS } from './lib/session.js';
+import { buildSnapshot, restitchSnapshot, compare, withFixes, liveSeries, isPaused, activeMs, COUNTED_TABS, SKIP_TABS } from './lib/session.js';
 import * as store from './lib/store.js';
 import { readMap, snapScore, pickBest } from './lib/mapname.js';
 import { readQuickslot, matchByCount, describe, potionSeries, prices, trackKeys } from './lib/quickslot.js';
@@ -105,6 +105,7 @@ async function init() {
   makePanels([{ id: 'result', title: 'Results' }, { id: 'graphWrap', title: 'EXP/hr' }, { id: 'potWrap', title: 'Potion cost' },
     { id: 'invWrap', title: 'Live mesos/hr (inventory)' }, { id: 'review', title: 'Review' }]);
   await resnapMaps();
+  await restitchSessions();
   showTab(tab);
   recompute(C());
   // an ended session from the older single-session version goes into the list
@@ -607,6 +608,30 @@ function resnap(snap) {
   snap.map = { ...m, street: r[1], name: r[2], matched: true };
   return old;
 }
+/** Sessions saved before 2026-12-09 counted rows twice when a scan scrolled up (session.restitchSnapshot):
+ * stitched again once, from the saved rows + merge log, and worked out again. */
+async function restitchSessions() {
+  let n = 0, rowsDropped = 0;
+  for (const r of await store.allSessions()) {
+    const before = [r.start, r.end].some((x) => x && x.tabs && !x.restitched);
+    if (!before) continue;
+    const d = restitchSnapshot(r.start) + restitchSnapshot(r.end);
+    if (d && r.start && r.end) {
+      r.fixes = r.fixes || noFixes();
+      r.result = compare(withFixes(r.start, 'start', r.fixes, nameOf), withFixes(r.end, 'end', r.fixes, nameOf), priceOf, r.pauses || []);
+      r.meta = meta(r);
+      n++; rowsDropped += d;
+    }
+    await store.putSession(r);
+  }
+  const c = C();
+  const d = restitchSnapshot(c.start) + restitchSnapshot(c.end);
+  if (c.start) store.set('start', c.start);
+  if (c.end) store.set('end', c.end);
+  if (d) { n++; rowsDropped += d; }
+  if (n) snapNote(`Re-stitched ${n} session${n > 1 ? 's' : ''}: ${rowsDropped} inventory row${rowsDropped > 1 ? 's' : ''} had been counted twice (pages scrolled up).`);
+}
+
 async function resnapMaps() {
   if (!S.maps.length) return;
   const fix = (r) => {

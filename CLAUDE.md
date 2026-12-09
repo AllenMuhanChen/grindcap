@@ -50,6 +50,9 @@ itemdb.py    ItemDB: maplestory.io item data for region MCW (= Classic World), v
              merge rows agree only on same item AND count (repeated stacks of one item otherwise collapse).
              merge also finds an overlap ABOVE (page's last rows = first rows kept: End scan starting scrolled
              down, then scrolling up); before 2026-12-09 those shared rows were counted twice (Python + web).
+             Web sessions saved before that: app.restitchSessions on load cuts the saved rows back into pages by
+             merge_log counts (inventory.restitchTab), moves whole pages that overlap above to the top, recomputes
+             the result, marks snapshot.restitched. Python snapshots are not re-stitched.
 review.py    Session review: list_sessions (end paired with latest start before it), review_data (changed
              items + their slots, covered "?" slots, status), apply_edit (slot/slot_db/reset/status/
              ignore_item (id or ids)/purge/purge_deleted/item/item_db), local http.server + data/review.html
