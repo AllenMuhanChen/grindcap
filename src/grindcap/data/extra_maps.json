@@ -1,0 +1,121 @@
+{
+ "_note": "Maps maplestory.io's Classic World data doesn't have yet (Forgotten Hollow, 2026-11). Names + street from meowdb.com/msclassic/maps/all. Merged into the downloaded list by mapname.load_maps/download_maps.",
+ "maps": [
+  {
+   "streetName": "Shallow Passage",
+   "name": "Forgotten Hollow"
+  },
+  {
+   "streetName": "Shallow Passage",
+   "name": "Cave Fairy Sanctuary"
+  },
+  {
+   "streetName": "Shallow Passage",
+   "name": "Cave Fairy Store"
+  },
+  {
+   "streetName": "Shallow Passage",
+   "name": "The Faded Threshold"
+  },
+  {
+   "streetName": "Shallow Passage",
+   "name": "Primeval Forest I"
+  },
+  {
+   "streetName": "Shallow Passage",
+   "name": "Primeval Forest II"
+  },
+  {
+   "streetName": "Shallow Passage",
+   "name": "Primeval Forest III"
+  },
+  {
+   "streetName": "Shallow Passage",
+   "name": "Forgotten Entrance I"
+  },
+  {
+   "streetName": "Shallow Passage",
+   "name": "Forgotten Entrance II"
+  },
+  {
+   "streetName": "Shallow Passage",
+   "name": "Forgotten Entrance III"
+  },
+  {
+   "streetName": "Shallow Passage",
+   "name": "The End of Fleeting Light"
+  },
+  {
+   "streetName": "Shallow Passage",
+   "name": "Forgotten Dungeon Tunnel"
+  },
+  {
+   "streetName": "Shallow Passage",
+   "name": "The Faded Canopy"
+  },
+  {
+   "streetName": "Shallow Passage",
+   "name": "Forbidden Entrance"
+  },
+  {
+   "streetName": "Deep Passage",
+   "name": "Perilous Descent I"
+  },
+  {
+   "streetName": "Deep Passage",
+   "name": "Perilous Descent II"
+  },
+  {
+   "streetName": "Deep Passage",
+   "name": "Perilous Descent III"
+  },
+  {
+   "streetName": "Deep Passage",
+   "name": "Decayed Tunnel I"
+  },
+  {
+   "streetName": "Deep Passage",
+   "name": "Decayed Tunnel II"
+  },
+  {
+   "streetName": "Deep Passage",
+   "name": "Decayed Tunnel III"
+  },
+  {
+   "streetName": "Deep Passage",
+   "name": "Lingering Regret"
+  },
+  {
+   "streetName": "Deep Passage",
+   "name": "Bygone Days"
+  },
+  {
+   "streetName": "Deep Passage",
+   "name": "Precipice of Darkness"
+  },
+  {
+   "streetName": "Deep Passage",
+   "name": "Dilapidated Tomb"
+  },
+  {
+   "streetName": "Deep Passage",
+   "name": "Another Sanctuary"
+  },
+  {
+   "streetName": "Hidden Street",
+   "name": "Hanging Gardens of Rot"
+  },
+  {
+   "streetName": "Hidden Street",
+   "name": "The Valley of Death"
+  },
+  {
+   "streetName": "Hidden Street",
+   "name": "Someone Else's Grave"
+  },
+  {
+   "streetName": "Hidden Street",
+   "name": "Rotten House"
+  }
+ ]
+}

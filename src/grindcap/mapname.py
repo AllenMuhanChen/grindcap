@@ -84,9 +84,25 @@ def _ocr_variants(img, tesseract_cmd=None) -> list[str]:
     return [t for t in dict.fromkeys(out) if t]
 
 
+EXTRA_MAPS = Path(__file__).parent / "data" / "extra_maps.json"
+
+
+def with_extra_maps(maps: list[dict]) -> list[dict]:
+    """maps + the ones in data/extra_maps.json that maplestory.io's Classic World data doesn't have yet
+    (Forgotten Hollow). Added only when the downloaded list lacks that map name, so a later download wins."""
+    have = {(m.get("name") or "").lower() for m in maps}
+    try:
+        extra = json.loads(EXTRA_MAPS.read_text())["maps"]
+    except Exception:
+        extra = []
+    return list(maps) + [m for m in extra if m["name"].lower() not in have]
+
+
 def load_maps(folder: str | Path) -> list[dict]:
+    """Downloaded maps (maps.json) + extra_maps.json. Empty when nothing was downloaded yet, so callers
+    still know to download."""
     p = Path(folder) / "maps.json"
-    return json.loads(p.read_text()) if p.exists() else []
+    return with_extra_maps(json.loads(p.read_text())) if p.exists() else []
 
 
 def download_maps(folder: str | Path, region="MCW", version="1") -> list[dict]:
@@ -95,7 +111,7 @@ def download_maps(folder: str | Path, region="MCW", version="1") -> list[dict]:
     maps = json.loads(_get(f"{API}/{region}/{version}/map"))
     Path(folder).mkdir(parents=True, exist_ok=True)
     (Path(folder) / "maps.json").write_text(json.dumps(maps))
-    return maps
+    return with_extra_maps(maps)
 
 
 def _numerals(name: str) -> str:

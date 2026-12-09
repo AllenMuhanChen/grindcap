@@ -164,7 +164,8 @@ def main() -> int:
         except Exception as e:  # offline: map names are read but not snapped to real ones
             print(f"Map names not downloaded ({e}); the minimap text is used as read.")
     if mp.exists():
-        maps = [{"streetName": m.get("streetName") or "", "name": m.get("name") or ""} for m in json.loads(mp.read_text())]
+        from grindcap.mapname import load_maps   # downloaded + extra_maps.json (Forgotten Hollow etc.)
+        maps = [{"streetName": m.get("streetName") or "", "name": m.get("name") or ""} for m in load_maps(itemdb)]
         (out / "maps.json").write_text(json.dumps(maps))
         print(f"Map names: {len(maps)} -> {out / 'maps.json'}")
 

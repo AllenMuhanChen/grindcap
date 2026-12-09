@@ -67,6 +67,8 @@ mapname.py   Minimap map name: template-match data/minimap_header.png ("MINI MAP
              <catalog_dir>/itemdb, from maplestory.io /map) by difflib. A last word of I-like strokes
              ("ill", "l1") is turned into a Roman numeral first. Several OCR variants per line
              (plain + white-letters-only); the pair closest to a real map wins. Stored as snapshot["map"].
+             maplestory.io MCW lacks Forgotten Hollow (2026-11): data/extra_maps.json (from meowdb) is merged
+             in by load_maps/download_maps (and export_web_data -> web/local/maps.json); a downloaded name wins.
 statusbar.py read_level (orange LV tiles, kept only if square-ish, >=50% orange, with white on them:
              orange scenery left of the status bar otherwise became a 1-digit level -> white mask -> Tesseract psm 8, one digit per tile, vote; in the
              level box +-25 px, else searched in the bottom-left of the window), read_exp_texts (right of

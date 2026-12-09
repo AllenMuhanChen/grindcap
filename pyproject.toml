@@ -30,7 +30,7 @@ grindcap-gui = "grindcap.gui:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-grindcap = ["data/*.npz", "data/*.html"]
+grindcap = ["data/*.npz", "data/*.html", "data/*.json"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
